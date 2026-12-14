@@ -23,7 +23,7 @@ ADOPTIUM = '3B04D753C9050D9A5D343F39843C48A565F8F04B'
 REDHAT = ['567E347AD0044ADE55BA8A5F199E2F91FD431D51',
           '7E4624258C406535D56D6F135054E4A45A6340B3']
 RUNTIME_RPMS = {'glibc': 'glibc', 'glibc-common': 'glibc',
-                'glibc-minimal-langpack': 'glibc', 'libstdc++': 'gcc', 'zlib': 'zlib'}
+                'glibc-minimal-langpack': 'glibc', 'libgcc': 'gcc', 'libstdc++': 'gcc', 'zlib': 'zlib'}
 
 
 def digest(data):

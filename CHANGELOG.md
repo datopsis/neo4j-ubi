@@ -16,6 +16,14 @@
 
 ### Changed
 
+- Refresh both verified runtime RPM locks with glibc, glibc-common and
+  glibc-minimal-langpack 2.34-290.el9_9.2 (was 2.34-284.el9_8.4) to fix
+  CVE-2026-136270. Keep libstdc++ 11.5.0-17.el9_9 and zlib 1.2.11-40.el9.
+  Require exact BaseOS URLs, NEVRA, SHA-256, size and source RPM identity;
+  reject unknown packages and duplicate entries.
+- Refresh the signed Temurin JRE from 25.0.5+8 to 25.0.5.1+2 and recompute
+  both bundle manifests. Published release notes name no specific fixes.
+
 - Apply the owner-approved UBI-installable fix rule: fixed High/Critical RPMs
   block when a target-architecture/noarch fix is available from the same UBI
   BaseOS configuration used for lock resolution; otherwise report them as

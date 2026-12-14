@@ -22,6 +22,8 @@ ARCHES = {'amd64': ('x86_64', 'x64'), 'arm64': ('aarch64', 'aarch64')}
 ADOPTIUM = '3B04D753C9050D9A5D343F39843C48A565F8F04B'
 REDHAT = ['567E347AD0044ADE55BA8A5F199E2F91FD431D51',
           '7E4624258C406535D56D6F135054E4A45A6340B3']
+RUNTIME_RPMS = {'glibc': 'glibc', 'glibc-common': 'glibc',
+                'glibc-minimal-langpack': 'glibc', 'libstdc++': 'gcc', 'zlib': 'zlib'}
 
 
 def digest(data):
@@ -41,6 +43,8 @@ def download(item):
     cache.parent.mkdir(parents=True, exist_ok=True)
     if not cache.exists():
         cache.write_bytes(get(item['url']))
+    if 'size' in item and cache.stat().st_size != item['size']:
+        raise ValueError(f"size mismatch: {item['url']}")
     if digest(cache.read_bytes()) != item['sha256']:
         raise ValueError(f"SHA-256 mismatch: {item['url']}")
     return cache
@@ -136,10 +140,7 @@ def acquire(lock, arch, output, candidate=False):
             check = subprocess.check_output(['rpmkeys', '--dbpath', str(rpmdb), '--checksig', str(path)], text=True)
             if 'signatures OK' not in check or 'NOT OK' in check:
                 raise ValueError('RPM publisher signature verification failed')
-            actual = subprocess.check_output(['rpm', '--dbpath', str(rpmdb), '-qp', '--qf',
-                                              '%{NAME}-%{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}', str(path)], text=True)
-            if actual != item['nevra']:
-                raise ValueError('RPM NEVRA mismatch')
+            verify_rpm_identity(item, path, rpmdb)
             shutil.copyfile(path, bundle / 'rpms' / item['filename'])
         content = manifest(bundle)
         if not candidate and digest(content) != selected['bundle_sha256']:
@@ -149,6 +150,35 @@ def acquire(lock, arch, output, candidate=False):
             shutil.rmtree(output)
         shutil.copytree(bundle, output)
         return digest(content)
+
+
+def verify_rpm_identity(item, path, rpmdb):
+    actual = subprocess.check_output(['rpm', '--dbpath', str(rpmdb), '-qp', '--qf',
+                                     '%{NAME}-%{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}\n%{SOURCERPM}',
+                                     str(path)], text=True)
+    if actual != item['nevra'] + '\n' + item['source_rpm']:
+        raise ValueError('RPM NEVRA or source RPM mismatch')
+
+
+def validate_rpm(item, arch):
+    name = item['name']
+    if name not in RUNTIME_RPMS:
+        raise ValueError('unexpected runtime RPM')
+    architecture = ARCHES[arch][0]
+    match = re.fullmatch(re.escape(name) + r'-(\d+):([A-Za-z0-9._+~^]+)-([A-Za-z0-9._+~^]+)\.'
+                         + re.escape(architecture), item['nevra'])
+    if not match or item['architecture'] != architecture:
+        raise ValueError('invalid RPM NEVRA or architecture')
+    _, version, release = match.groups()
+    filename = f'{name}-{version}-{release}.{architecture}.rpm'
+    if item['filename'] != filename or item['url'] != repositories(arch)['baseos'] + f'Packages/{name[0]}/{filename}':
+        raise ValueError('RPM must use its exact UBI BaseOS URL and filename')
+    if item['source_rpm'] != f'{RUNTIME_RPMS[name]}-{version}-{release}.src.rpm':
+        raise ValueError('unexpected source RPM')
+    if type(item['size']) is not int or item['size'] <= 0:
+        raise ValueError('invalid RPM size')
+    if not re.fullmatch('[a-f0-9]{64}', item['sha256']):
+        raise ValueError('invalid RPM SHA-256')
 
 
 def validate(lock):
@@ -178,11 +208,10 @@ def validate(lock):
     for arch, item in lock['architectures'].items():
         if item['jre']['signer'] != ADOPTIUM:
             raise ValueError('unexpected JRE publisher identity')
-        if {p['name'] for p in item['rpms']} != {'libstdc++', 'zlib'}:
+        if {p['name'] for p in item['rpms']} != set(RUNTIME_RPMS) or len(item['rpms']) != len(RUNTIME_RPMS):
             raise ValueError('unexpected runtime RPM set')
         for rpm in item['rpms']:
-            if rpm['architecture'] != ARCHES[arch][0]:
-                raise ValueError('wrong RPM architecture')
+            validate_rpm(rpm, arch)
 
 
 def base(name):
@@ -206,25 +235,31 @@ def base(name):
 def resolve_rpms(architecture):
     arch = next(key for key, value in ARCHES.items() if value[0] == architecture)
     url = repositories(arch)['baseos']
-    ns = {'r': 'http://linux.duke.edu/metadata/repo', 'c': 'http://linux.duke.edu/metadata/common'}
+    ns = {'r': 'http://linux.duke.edu/metadata/repo', 'c': 'http://linux.duke.edu/metadata/common',
+          'rpm': 'http://linux.duke.edu/metadata/rpm'}
     root = ET.fromstring(get(url + 'repodata/repomd.xml'))
     data = root.find("r:data[@type='primary']", ns)
     raw = get(url + data.find('r:location', ns).attrib['href'])
-    if digest(raw) != data.find('r:checksum', ns).text:
+    if data.find('r:checksum', ns).attrib['type'] != 'sha256' or digest(raw) != data.find('r:checksum', ns).text:
         raise ValueError('repository metadata digest mismatch')
     packages = ET.fromstring(gzip.decompress(raw))
     result = []
-    for name in ('libstdc++', 'zlib'):
+    for name in RUNTIME_RPMS:
         matches = [p for p in packages if p.find('c:name', ns).text == name and p.find('c:arch', ns).text == architecture]
         if len(matches) != 1:
             raise ValueError(f'expected one current RPM for {name}; review repository metadata')
         p = matches[0]
         v = p.find('c:version', ns).attrib
         href = p.find('c:location', ns).attrib['href']
+        if p.find('c:checksum', ns).attrib['type'] != 'sha256':
+            raise ValueError('RPM metadata requires SHA-256')
         result.append({'name': name, 'architecture': architecture,
                        'nevra': f"{name}-{v['epoch']}:{v['ver']}-{v['rel']}.{architecture}",
                        'url': url + href, 'filename': href.split('/')[-1],
-                       'sha256': p.find('c:checksum', ns).text})
+                       'sha256': p.find('c:checksum', ns).text,
+                       'size': int(p.find('c:size', ns).attrib['package']),
+                       'source_rpm': p.find('c:format/rpm:sourcerpm', ns).text})
+        validate_rpm(result[-1], arch)
     return result
 
 

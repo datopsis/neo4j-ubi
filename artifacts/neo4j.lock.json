@@ -75,6 +75,16 @@
           "source_rpm": "glibc-2.34-290.el9_9.2.src.rpm"
         },
         {
+          "name": "libgcc",
+          "architecture": "x86_64",
+          "nevra": "libgcc-0:11.5.0-17.el9_9.x86_64",
+          "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/x86_64/baseos/os/Packages/l/libgcc-11.5.0-17.el9_9.x86_64.rpm",
+          "filename": "libgcc-11.5.0-17.el9_9.x86_64.rpm",
+          "sha256": "079238256f7c5cdc96d4554e499b7a70067ce67162fc102527791e6109000337",
+          "size": 90062,
+          "source_rpm": "gcc-11.5.0-17.el9_9.src.rpm"
+        },
+        {
           "name": "libstdc++",
           "architecture": "x86_64",
           "nevra": "libstdc++-0:11.5.0-17.el9_9.x86_64",
@@ -95,7 +105,7 @@
           "source_rpm": "zlib-1.2.11-40.el9.src.rpm"
         }
       ],
-      "bundle_sha256": "35c0715c536fb2f1efb833cc6db9512a404f7e0b992a14ab9c4045add3cfa243",
+      "bundle_sha256": "4099da947b7ffde1511eeb6ebbbb71be4a95182ec926084ba20a978dd0ca7b77",
       "jna": {
         "jar": "jna-5.19.1.jar",
         "member": "com/sun/jna/linux-x86-64/libjnidispatch.so",
@@ -145,6 +155,16 @@
           "source_rpm": "glibc-2.34-290.el9_9.2.src.rpm"
         },
         {
+          "name": "libgcc",
+          "architecture": "aarch64",
+          "nevra": "libgcc-0:11.5.0-17.el9_9.aarch64",
+          "url": "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/aarch64/baseos/os/Packages/l/libgcc-11.5.0-17.el9_9.aarch64.rpm",
+          "filename": "libgcc-11.5.0-17.el9_9.aarch64.rpm",
+          "sha256": "d4f1741ec7ff09f7a978794e08f8f4801f8ddb3ba7e2fde182972e3eb71ca588",
+          "size": 83989,
+          "source_rpm": "gcc-11.5.0-17.el9_9.src.rpm"
+        },
+        {
           "name": "libstdc++",
           "architecture": "aarch64",
           "nevra": "libstdc++-0:11.5.0-17.el9_9.aarch64",
@@ -165,7 +185,7 @@
           "source_rpm": "zlib-1.2.11-40.el9.src.rpm"
         }
       ],
-      "bundle_sha256": "579e3a6ee15c5cf99bf108333d2ebda02eaab40a3ce2a379b9f68045a2c89d89",
+      "bundle_sha256": "51db86e365b0dec980190659bc0fa6efd1aa513289416a72b191966907413662",
       "jna": {
         "jar": "jna-5.19.1.jar",
         "member": "com/sun/jna/linux-aarch64/libjnidispatch.so",

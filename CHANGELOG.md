@@ -16,6 +16,10 @@
 
 ### Changed
 
+- Refresh verified amd64/arm64 glibc, glibc-common and glibc-minimal-langpack
+  RPM locks from 2.34-290.el9_9.2 to 2.34-290.el9_9.3 for
+  CVE-2026-146838; recompute both bundle manifests.
+
 - Refresh both verified runtime RPM locks with glibc, glibc-common and
   glibc-minimal-langpack 2.34-290.el9_9.2 (was 2.34-284.el9_8.4) to fix
   CVE-2026-136270. Upgrade libgcc from 11.5.0-14.el9 to 11.5.0-17.el9_9
